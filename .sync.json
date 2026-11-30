@@ -1,6 +1,6 @@
 {
-  "siteCommit": "f1f23d0",
-  "siteVersion": "1.97",
+  "siteCommit": "d0b84c9",
+  "siteVersion": "1.98",
   "adapted": {
     "tests/playwright.config.ts": "7048b55ccd11b7f32fa8dc953bdb8b195007d694322a5dee1053151610468abb",
     "tests/playwright.a11y.config.ts": "98f3274391b82b1d9e65613bc4d27647d7c29eb7a8d8aa34db643c7d281c0578",
@@ -8,7 +8,10 @@
     "tests/run-packs.mjs": "38567f03cb995f75912a15c803d4a447ced5994cfea70a2941b93e41e0dbe099",
     "tests/perf/run.mjs": "a4eacf8da63444eea7b88383f0bc1f6f40b00e112085cd99cc364b507fdcccbc",
     "tests/package.json": "c904bfd07a8d0134efc76acf927ebb42d23ee2290411af8f4e504c6c242afbac",
+    "tests/package-lock.json": "105459811b95c09b3db6c8e3ab3559e719efd8be63bad3d2ea745ba47ac9adac",
     "tests/tsconfig.json": "15816c9154226d70eed75fa9d309f866d024ebccc15977026e54e14484adee1d",
+    "tests/support/test.ts": "3d2cd7ee9fd2d6544e2908fd3fc17ad6e3d7b65702a136e35e51e7eced7fa24c",
+    "tests/specs/gallery.spec.ts": "d6629a4b61e83ce9cc18b6609b675090aa9874fc2a0e774f37e6ed6c68275fdb",
     "tests/manual tests/build.mjs": "251d96bf09f1fec201455e8e878f41ea456300cdb0e05f2d064d73a5634216b2",
     ".claude/agents/playwright-sceptic.md": "6809e24b55123ccd3e950e28da0a73ba08fd531ac0f38e58e2c7266c9b199f3c",
     ".claude/agents/sanity-checker.md": "5b30cf83c1f159f27e33d8e1cd82747f129d009005f967fb702fffcb6b63fd76",

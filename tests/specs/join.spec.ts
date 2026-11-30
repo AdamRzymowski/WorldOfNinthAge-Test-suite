@@ -45,6 +45,9 @@ test.describe("Plant your banner", () => {
       await joinForm.submit();
       await expect(joinForm.error).toContainText("Some required sections are empty");
       await expect(joinForm.requiredNotes).toHaveCount(4); // name, type, gaming space, contacts
+      await expect(page.locator("#join-name-required")).toHaveText("This section is required");
+      // The contacts say why (CR-21).
+      await expect(page.locator("#join-contacts-required")).toHaveText("This section is required. People need to be able to reach you.");
 
       await joinForm.fill({ name: "New Club" });
       await expect(joinForm.requiredNotes).toHaveCount(3);
@@ -116,6 +119,20 @@ test.describe("Plant your banner", () => {
       await joinForm.fill({ comment: "Thursdays 18:00, from 12.11.2026" });
       await joinForm.submit();
       await post;
+    });
+
+    // CR-21: sent from the "Plant my banner!" at the end, the message at the
+    // top would be out of sight: the form scrolls to it.
+    test("scrolls to the email-or-phone message, with the cursor left in the field", async ({ page, joinForm }) => {
+      await joinForm.fill({ name: "New Club", type: "Club/Community", gamingSpace: true, discord: "discord.gg/newclub", comment: "Write to someone@gmail.com" });
+      await joinForm.field("consent").check();
+      const end = page.locator("#join-submit-end");
+      await end.scrollIntoViewIfNeeded();
+      await expect(joinForm.error).toBeHidden();
+      await end.click();
+      await expect(joinForm.error).toHaveText("We noticed an email address or phone number here. To keep you safe, we don't publish those: please take it out.");
+      await expect(joinForm.error).toBeInViewport();
+      await expect(joinForm.field("comment")).toBeFocused();
     });
 
     test("rejects a Discord link that isn't an invite", async ({ joinForm }) => {
@@ -318,19 +335,67 @@ test.describe("Plant your banner", () => {
       test("a town found more than 30 km from the banner asks; \"Send without the town\" sends without it", async ({ page, joinForm }) => {
         await mockAddress(page, { lat: 40.42, lon: -3.7 }); // Madrid
         await joinForm.fill({ name: "New Club", type: "Person", gamingSpace: false, town: "Madrid", discord: "discord.gg/newclub" });
-        await joinForm.submit({ askTown: true });
-        await expect(page.locator("#town-check-text")).toContainText("Madrid is more than 30 km from where you planted your banner.");
-        await expect(page.locator("#town-check-add")).toHaveText("Change the town");
-        await page.locator("#town-check-add").click();
-        await expect(joinForm.field("town")).toBeFocused();
-
         const post = nextFormPost(page);
-        await joinForm.submitButton.click();
+        await joinForm.submit({ askTown: true });
+        await expect(page.locator("#town-check-text")).toHaveText(
+          "Madrid is more than 30 km from where you planted your banner. We want the location to stay general, but still match where you planted your banner. Type the city below, or send without it and your banner goes by where you planted it.",
+        );
         await expect(page.locator("#town-check-skip")).toHaveText("Send without the town");
         await page.locator("#town-check-skip").click();
         const request = await post;
         expect(postedField(request, "town")).toBe("");
         expect(postedField(request, "pin_from")).toBe("map"); // goes by the planted banner
+      });
+
+      // CR-21: the city can be typed in the question itself.
+      test("far from the banner, the city typed in the question is checked again and sent", async ({ page, joinForm }) => {
+        await mockAddress(page, { lat: 40.42, lon: -3.7 }); // Madrid
+        await joinForm.fill({ name: "New Club", type: "Person", gamingSpace: false, town: "Madrid", discord: "discord.gg/newclub" });
+        let posted = false;
+        page.on("request", (r) => (posted ||= r.method() === "POST"));
+        await joinForm.submit({ askTown: true });
+        const city = page.locator("#town-check-city");
+        await expect(page.locator("#town-check-city-label")).toHaveText("Type the city to keep it general but accurate");
+        await expect(city).toBeVisible();
+        await expect(city).toBeFocused();
+        await expect(city).toHaveAttribute("maxlength", "60");
+        await expect(page.locator("#town-check-add")).toHaveText("Use this city");
+        // Nothing typed: the question stays.
+        await page.locator("#town-check-add").click();
+        await expect(townCheck(page)).toBeVisible();
+        expect(posted).toBe(false);
+
+        // Typed far again: asked again, about the new city.
+        await city.fill("Sevilla");
+        await page.locator("#town-check-add").click();
+        await expect(page.locator("#town-check-text")).toContainText("Sevilla is more than 30 km from where you planted your banner.");
+        await expect(city).toHaveValue("");
+
+        // Typed near the banner: sent with it.
+        const lat = Number(await joinForm.field("latitude").inputValue());
+        const lon = Number(await joinForm.field("longitude").inputValue());
+        await mockAddress(page, { lat: lat + 0.05, lon }); // about 5 km away
+        const post = nextFormPost(page);
+        await city.fill("Nearby");
+        await city.press("Enter");
+        expect(postedField(await post, "town")).toBe("Nearby");
+        await expect(townCheck(page)).toBeHidden();
+      });
+
+      test("the city typed in the question may not hold an email address or phone number", async ({ page, joinForm }) => {
+        await mockAddress(page, { lat: 40.42, lon: -3.7 }); // Madrid
+        await joinForm.fill({ name: "New Club", type: "Person", gamingSpace: false, town: "Madrid", discord: "discord.gg/newclub" });
+        let posted = false;
+        page.on("request", (r) => (posted ||= r.method() === "POST"));
+        await joinForm.submit({ askTown: true });
+        await page.locator("#town-check-city").fill("call 600 700 800");
+        await page.locator("#town-check-add").click();
+        await expect(townCheck(page)).toBeHidden();
+        await expect(joinForm.error).toHaveText("We noticed an email address or phone number here. To keep you safe, we don't publish those: please take it out.");
+        await expect(joinForm.error).toBeInViewport();
+        await expect(joinForm.field("town")).toHaveValue("call 600 700 800");
+        await expect(joinForm.field("town")).toBeFocused();
+        expect(posted).toBe(false);
       });
 
       test("a town the search can't find is sent as written, with no question", async ({ page, joinForm }) => {
