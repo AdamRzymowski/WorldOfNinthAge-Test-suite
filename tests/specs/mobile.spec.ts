@@ -231,8 +231,8 @@ test.describe("Phone layout", () => {
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     const after = await where();
     after.forEach((y, i) => expect(Math.abs(y - before[i])).toBeLessThan(2));
-    // The page's end clears the block: the fan-made note is above it.
-    const note = (await page.locator("#fan-note").boundingBox())!;
+    // The page's end clears the block: the AI note under the fan-made one (CR-22) is above it.
+    const note = (await page.locator("#ai-art-note").boundingBox())!;
     expect(note.y + note.height).toBeLessThanOrEqual(before[0] + 1);
   });
 

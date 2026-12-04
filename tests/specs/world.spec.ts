@@ -236,8 +236,11 @@ test.describe("World map", () => {
     await world.goto();
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     const note = (await page.locator("#fan-note").boundingBox())!;
+    // The AI note (CR-22) comes under it, the last thing before the bar.
+    const ai = (await page.locator("#ai-art-note").boundingBox())!;
     const banner = (await page.locator("#news-link").boundingBox())!;
-    expect(note.y + note.height).toBeLessThanOrEqual(banner.y);
+    expect(ai.y).toBeGreaterThanOrEqual(note.y + note.height - 1);
+    expect(ai.y + ai.height).toBeLessThanOrEqual(banner.y);
   });
 
   test(`"Learn more about Ninth Age" (top right) is level with "Major global community events" (top left); the language is above "Learn more"; "Show only events" and "Show only stores" under "Learn more"`, async ({ page, world }) => {

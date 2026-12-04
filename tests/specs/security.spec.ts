@@ -113,6 +113,20 @@ test.describe("Security", () => {
     await expect(page.locator("#fan-note")).toHaveText(NOTE);
   });
 
+  // CR-22: a general AI disclaimer (only the map artwork is tagged) and a call for artists.
+  test("the home page and the privacy note say some images are AI-generated, and ask artists to write", async ({ page, world }) => {
+    const TAGGED = "This publication contains some AI-generated images, which are all tagged as such.";
+    const ARTISTS = "If you are an artist and want to help us reduce the reliance on AI art, please reach out to us.";
+    await world.goto();
+    for (const where of ["home", "privacy"]) {
+      if (where === "privacy") await page.goto("/privacy.html");
+      await expect(page.locator("#ai-art-note-tagged")).toHaveText(TAGGED);
+      await expect(page.locator("#ai-art-note-artists")).toHaveText(ARTISTS);
+      await expect(page.locator("#ai-art-note-contact")).toHaveText("reach out to us");
+      await expect(page.locator("#ai-art-note-contact")).toHaveAttribute("href", "mailto:substandardmonsters@gmail.com");
+    }
+  });
+
   test("every public form has a hidden honeypot field for bots", async ({ page, world }) => {
     await world.goto();
     for (const [name, form] of [["community-submission", "join"], ["community-tip", "tip"], ["change-request", "change"], ["event-submission", "event"], ["gallery-submission", "gallery"], ["bug-report", "bug"]]) {
