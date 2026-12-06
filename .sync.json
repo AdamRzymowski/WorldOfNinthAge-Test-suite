@@ -1,6 +1,6 @@
 {
-  "siteCommit": "f4e0227",
-  "siteVersion": "1.99",
+  "siteCommit": "0655da8",
+  "siteVersion": "1.100",
   "adapted": {
     "tests/playwright.config.ts": "7048b55ccd11b7f32fa8dc953bdb8b195007d694322a5dee1053151610468abb",
     "tests/playwright.a11y.config.ts": "98f3274391b82b1d9e65613bc4d27647d7c29eb7a8d8aa34db643c7d281c0578",

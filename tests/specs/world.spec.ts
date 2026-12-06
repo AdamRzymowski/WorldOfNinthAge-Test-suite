@@ -269,6 +269,38 @@ test.describe("World map", () => {
     }
   });
 
+  test(`The Ninth Age's emblem, large, in the map's bottom left corner (over the compass, under the next major events, above the "AI-generated" tag; not on a phone), linking to The Ninth Age; the banner right of "Major global community events", top-aligned`, async ({ page, world }) => {
+    await page.clock.setFixedTime(new Date("2026-11-10T12:00:00"));
+    await page.route("**/data/communities.json", async (route) => {
+      const fixture = await (await route.fetch()).json();
+      await route.fulfill({ json: { ...fixture, majorEvents: [{ name: "Test Open", start: "2026-11-21", country: "Germany", links: [] }] } });
+    });
+    await world.goto();
+    const emblem = page.locator("#t9a-emblem");
+    if (await world.isPhone()) {
+      await expect(emblem).toBeHidden();
+      return;
+    }
+    const banner = page.locator("#major-button-banner");
+    await expect(emblem).toBeVisible();
+    await expect(banner).toBeVisible();
+    for (const img of [emblem, banner]) expect(await img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0); // loaded
+    await expect(page.locator("#t9a-emblem-link")).toHaveAttribute("href", "https://www.the-ninth-age.com/");
+    const e = (await emblem.boundingBox())!;
+    const map = (await world.map.boundingBox())!;
+    const note = (await page.locator("#ai-note").boundingBox())!;
+    const preview = (await page.locator("#major-preview").boundingBox())!;
+    expect(e.x + e.width / 2).toBeLessThan(map.x + map.width * 0.25); // the left quarter
+    expect(e.y + e.height / 2).toBeGreaterThan(map.y + map.height / 2); // the bottom half
+    expect(e.height).toBeGreaterThanOrEqual(130); // large
+    expect(e.y + e.height).toBeLessThanOrEqual(note.y); // above the "AI-generated" tag
+    expect(e.y).toBeGreaterThanOrEqual(preview.y + preview.height); // under the next major events
+    const b = (await banner.boundingBox())!;
+    const major = (await page.locator("#major-button-text").boundingBox())!;
+    expect(b.x).toBeGreaterThanOrEqual(major.x + major.width - 1); // right of "Major…"
+    expect(Math.abs(b.y - major.y)).toBeLessThan(4); // top-aligned
+  });
+
   test("the next major events show under their button, each opening the full list", async ({ page, world }) => {
     test.skip(page.viewportSize()!.width <= 760, "the phone view has only the button, in the menu (mobile.spec.ts)");
     const majorEvents = [1, 2, 3, 4].map((n) => ({ name: `Major ${n}`, start: `2026-12-0${n}`, country: "Germany", links: [{ label: "New Recruit", url: "https://www.newrecruit.eu/" }] }));
