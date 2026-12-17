@@ -1,4 +1,4 @@
-import { test, expect, mockAddress, mockApprovedCommunities, nextFormPost, postedField } from "../support/test";
+import { test, expect, mockAddress, mockApprovedCommunities, mockPlaces, nextFormPost, postedField } from "../support/test";
 import { items, itemId } from "../support/ids";
 
 // The fixture's Poland: Test Club (Gdańsk, gaming space, a Discord invite)
@@ -29,9 +29,23 @@ test.describe("Update", () => {
     await country.openFromList("Townless Club");
     await country.page.locator("#community-card-update").click();
     await expect(joinForm.field("town")).toHaveValue("");
+    // Optional here, unlike for a new banner (CR-25): the pin stays.
+    await expect(page.locator("#join-town-note")).toHaveText("(optional, shown on the map)");
     await joinForm.submit({ askTown: true });
     await expect(page.locator("#town-check")).toBeVisible();
+    await expect(page.locator("#town-check-text")).toHaveText("You haven't given your town or city. Adding it shows people roughly where you are.");
     await expect(page.locator("#town-check-add")).toHaveText("Add my town or city");
+    await page.locator("#town-check-add").click();
+    await expect(joinForm.field("town")).toBeFocused();
+
+    const post = nextFormPost(page);
+    await joinForm.submitButton.click();
+    await expect(page.locator("#town-check-skip")).toHaveText("Send without it");
+    await page.locator("#town-check-skip").click();
+    const request = await post;
+    expect(postedField(request, "town")).toBe("");
+    expect(postedField(request, "pin_from")).toBe("map");
+    expect(postedField(request, "latitude")).toBe("52.4000");
   });
 
   test("a store's update has its tick boxes filled in as on the map", async ({ world, country, joinForm }) => {
@@ -73,18 +87,19 @@ test.describe("Update", () => {
     expect(postedField(request, "pin_from")).toBe("map");
   });
 
-  test("planting a new banner afterwards is a new submission again", async ({ page, world, country, joinForm }) => {
+  test("adding a new banner afterwards is a new submission again", async ({ page, world, country, joinForm }) => {
     await world.goto("Poland");
     await country.openFromList("Test Club");
     await country.page.locator("#community-card-update").click();
     await joinForm.closeButton.click();
 
+    await mockPlaces(page, { Gdańsk: { lat: 54.35, lon: 18.65 } });
     await country.addButton.click();
-    await expect(country.card).toBeHidden(); // it would cover the map
-    await country.clickStreetMap(0.3, 0.6);
+    await expect(country.card).toBeHidden();
+    await expect(page.locator("#join-town-note")).toHaveText("(required, shown on the map)");
     await expect(joinForm.field("name")).toHaveValue("");
     const post = nextFormPost(page);
-    await joinForm.fill({ name: "New Club", type: "Club/Community", gamingSpace: false, discord: "discord.gg/newclub" });
+    await joinForm.fill({ name: "New Club", town: "Gdańsk", type: "Club/Community", gamingSpace: false, discord: "discord.gg/newclub" });
     await joinForm.submit();
     const request = await post;
     expect(postedField(request, "form-name")).toBe("community-submission");

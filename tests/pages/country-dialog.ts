@@ -11,7 +11,6 @@ export class CountryDialog {
   readonly addButton: Locator;
   readonly addEventButton: Locator;
   readonly addRow: Locator;
-  readonly plantHint: Locator;
   readonly communities: Locator;
   readonly people: Locator;
   readonly peopleSection: Locator;
@@ -38,7 +37,6 @@ export class CountryDialog {
     this.addButton = page.locator("#add-button");
     this.addEventButton = page.locator("#add-event-button");
     this.addRow = page.locator("#country-add-row");
-    this.plantHint = page.locator("#plant-hint");
     this.communities = page.locator(items("community-list", "community"));
     this.people = page.locator(items("people-list", "person"));
     this.peopleSection = page.locator("#people-section");
@@ -145,14 +143,5 @@ export class CountryDialog {
     await this.dialog.evaluate((el) =>
       Promise.all(el.getAnimations({ subtree: true }).filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => undefined))),
     );
-  }
-
-  /** Clicks the map at a point given as fractions of its size. */
-  async clickStreetMap(x = 0.5, y = 0.5) {
-    // On a phone the filter's buttons (CR-12/13) make the window taller, so
-    // pressing Add can leave the map scrolled out of sight: bring it back.
-    await this.streetMap.scrollIntoViewIfNeeded();
-    const box = (await this.streetMap.boundingBox())!;
-    await this.page.mouse.click(box.x + box.width * x, box.y + box.height * y);
   }
 }

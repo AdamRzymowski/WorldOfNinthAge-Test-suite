@@ -34,7 +34,6 @@ test.describe("Drag and drop images", () => {
     await world.goto("Poland");
     await country.waitForStreetMap();
     await country.addButton.click();
-    await country.clickStreetMap();
     const zone = page.locator("#join-logo-field");
     await expect(zone).toContainText("You can also drag an image here.");
     await drop(zone, await images(page));
@@ -66,7 +65,6 @@ test.describe("Drag and drop images", () => {
     await world.goto("Poland");
     await country.waitForStreetMap();
     await country.addButton.click();
-    await country.clickStreetMap();
     const transfer = await images(page);
     const prevented = await page.locator("#join-title").evaluate((el, dataTransfer) => {
       const event = new DragEvent("drop", { dataTransfer, bubbles: true, cancelable: true });

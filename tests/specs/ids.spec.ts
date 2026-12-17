@@ -68,7 +68,6 @@ test.describe("Test IDs", () => {
     await world.goto("Poland");
     await country.waitForStreetMap();
     await country.addButton.click();
-    await country.clickStreetMap();
     await expectIds(page, "the banner form");
     await page.locator("#join-close").click();
     await country.addEventButton.click();

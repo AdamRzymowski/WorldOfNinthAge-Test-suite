@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { test, expect, mockAddress } from "../support/test";
+import { test, expect, mockAddress, mockPlaces } from "../support/test";
 import { itemId } from "../support/ids";
 
 // Accessibility: every view of the site, scanned by axe-core against WCAG 2.2
@@ -103,7 +103,6 @@ test.describe("Accessibility (WCAG 2.2 AA)", () => {
     await world.goto("Poland");
     await country.waitForStreetMap();
     await country.addButton.click();
-    await country.clickStreetMap();
     await expectAccessible(page, "#join-dialog");
     await joinForm.submitButton.click();
     await expectAccessible(page, "#join-dialog");
@@ -113,9 +112,10 @@ test.describe("Accessibility (WCAG 2.2 AA)", () => {
     await world.goto("Poland");
     await country.waitForStreetMap();
     await country.addButton.click();
-    await country.clickStreetMap();
-    await joinForm.fill({ name: "New Club", type: "Person", gamingSpace: false, discord: "discord.gg/newclub" });
+    await mockPlaces(page, { "Długa 12": { lat: 54.35, lon: 18.65 }, Madrid: { lat: 40.42, lon: -3.7 } });
+    await joinForm.fill({ name: "New Club", type: "Person", gamingSpace: false, town: "Madrid", address: "Długa 12", discord: "discord.gg/newclub" });
     await joinForm.submit({ askTown: true });
+    await expect(page.locator("#town-check")).toBeVisible();
     await expectAccessible(page, "#town-check");
   });
 
@@ -123,7 +123,6 @@ test.describe("Accessibility (WCAG 2.2 AA)", () => {
     await world.goto("Poland");
     await country.waitForStreetMap();
     await country.addButton.click();
-    await country.clickStreetMap();
     await joinForm.fill({ type: "Store", sellsMaterials: true });
     await expect(page.locator("#join-sells")).toBeVisible();
     await expectAccessible(page, "#join-dialog");
@@ -142,8 +141,7 @@ test.describe("Accessibility (WCAG 2.2 AA)", () => {
     await world.goto("Poland");
     await country.waitForStreetMap();
     await country.addButton.click();
-    await country.clickStreetMap();
-    await joinForm.fill({ name: "New Club", type: "Club/Community", gamingSpace: true, address: "Alexanderplatz 1, Berlin", discord: "discord.gg/newclub" });
+    await joinForm.fill({ name: "New Club", town: "Berlin", type: "Club/Community", gamingSpace: true, address: "Alexanderplatz 1, Berlin", discord: "discord.gg/newclub" });
     await joinForm.submit();
     await expect(page.locator("#country-check")).toBeVisible();
     await expectAccessible(page, "#country-check");

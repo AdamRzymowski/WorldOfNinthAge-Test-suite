@@ -197,11 +197,9 @@ test.describe("One look", () => {
     }
   });
 
-  test(`the country's name, Add and the filter's buttons are centred across the top of the window; "Plant your banner on the map!" over the map`, async ({ page, world, country }) => {
+  test(`the country's name, Add and the filter's buttons are centred across the top of the window`, async ({ page, world, country }) => {
     await world.goto("Poland");
     await country.waitForStreetMap();
-    await country.addButton.click();
-    await expect(country.plantHint).toBeVisible();
     const centre = async (locator: typeof country.title) => {
       const box = (await locator.boundingBox())!;
       return box.x + box.width / 2;
@@ -214,6 +212,5 @@ test.describe("One look", () => {
     ] as const) {
       expect(Math.abs((await centre(locator)) - window), label).toBeLessThan(3);
     }
-    expect(Math.abs((await centre(country.plantHint)) - (await centre(country.streetMap)))).toBeLessThan(3);
   });
 });

@@ -67,11 +67,12 @@ test.describe("World map", () => {
     await expect(join).toBeFocused();
   });
 
-  test("choosing a country after it goes straight to planting a banner", async ({ page, world, country }) => {
+  test("choosing a country after it opens the banner form at once", async ({ page, world, country, joinForm }) => {
     await world.goto();
     await world.pickCountry("Poland");
     await country.expectOpen("Poland");
-    await expect(country.plantHint).toBeVisible();
+    await expect(joinForm.dialog).toBeVisible();
+    await expect(joinForm.field("country")).toHaveValue("Poland");
     await expect(page.locator("#join-hint")).toBeHidden();
   });
 
@@ -99,14 +100,15 @@ test.describe("World map", () => {
     await expect(page.locator("#join-country-none")).toHaveText("No country by that name on the map");
   });
 
-  test("picking a country from the list goes straight to planting a banner", async ({ page, world, country }) => {
+  test("picking a country from the list opens the banner form at once", async ({ page, world, country, joinForm }) => {
     await world.goto();
     await page.locator("#join-button").click();
     const box = page.locator("#join-country");
     await box.fill("pol");
     await page.locator(item("join-country", "Poland")).click();
     await country.expectOpen("Poland");
-    await expect(country.plantHint).toBeVisible();
+    await expect(joinForm.dialog).toBeVisible();
+    await expect(joinForm.field("country")).toHaveValue("Poland");
     await expect(box).toBeHidden();
   });
 
@@ -126,7 +128,7 @@ test.describe("World map", () => {
     await country.expectOpen("Germany");
   });
 
-  test("Escape closes the list, a second Escape stops choosing; clicking the map still works", async ({ page, world, country }) => {
+  test("Escape closes the list, a second Escape stops choosing; clicking the map still works", async ({ page, world, country, joinForm }) => {
     await world.goto();
     await page.locator("#join-button").click();
     const box = page.locator("#join-country");
@@ -142,9 +144,10 @@ test.describe("World map", () => {
 
     await page.locator("#join-button").click();
     await expect(box).toHaveValue("");
-    await world.pickCountry("Poland"); // as a click on the map: the country opens, ready to plant
+    await world.pickCountry("Poland"); // as a click on the map: the country opens, with the banner form
     await country.expectOpen("Poland");
-    await expect(country.plantHint).toBeVisible();
+    await expect(joinForm.dialog).toBeVisible();
+    await expect(joinForm.field("country")).toHaveValue("Poland");
   });
 
   test('there is no "Find players near you" plaque any more', async ({ page, world }) => {

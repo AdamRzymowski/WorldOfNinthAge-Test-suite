@@ -133,7 +133,7 @@ test.describe("Languages", () => {
       await expect(page.locator("#site-root")).toHaveAttribute("lang", lang);
     });
 
-    test(`${lang}: nothing sticks out sideways, on the home page and in a country`, async ({ page, world, country }) => {
+    test(`${lang}: nothing sticks out sideways, on the home page and in a country`, async ({ page, world, country, joinForm }) => {
       await world.goto("", { lang });
       await expectFitsSideways(page, "home");
       await world.goto("Poland", { lang });
@@ -146,11 +146,12 @@ test.describe("Languages", () => {
         const fits = await button.evaluate((el) => el.scrollWidth <= el.clientWidth + 1);
         expect(fits, `${id}: "${(await button.textContent()) ?? ""}" fits its button`).toBe(true);
       }
+      // The banner form too (CR-25), its title and town's words included.
       await country.addButton.click();
-      const hint = (await country.plantHint.boundingBox())!;
-      const map = (await country.streetMap.boundingBox())!;
-      expect(hint.x).toBeGreaterThanOrEqual(map.x - 1);
-      expect(hint.x + hint.width).toBeLessThanOrEqual(map.x + map.width + 1);
+      await expect(joinForm.dialog).toBeVisible();
+      for (const id of ["#join-title", "#join-form"]) {
+        expect(await page.locator(id).evaluate((el) => el.scrollWidth <= el.clientWidth + 1), `${id} fits`).toBe(true);
+      }
     });
   }
 

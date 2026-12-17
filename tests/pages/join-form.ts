@@ -26,7 +26,7 @@ const FIELDS: Record<string, string> = {
   country_choice: "join-country-choice",
 };
 
-/** The "What does your banner include?" form, opened by planting a banner. */
+/** The "Plant your banner" form, opened by the country's Add button (CR-25). */
 export class JoinForm {
   readonly dialog: Locator;
   readonly form: Locator;
@@ -86,7 +86,7 @@ export class JoinForm {
   }
 
   /** Ticks "I agree that ... will be shown publicly" (unless told not to) and sends.
-   *  If "Your town or city?" asks (no town, or a far one), it answers "Send
+   *  If "Your town or city?" asks (an update's empty town, or a far one), it answers "Send
    *  without" by itself, unless askTown is true: the town specs answer it. */
   async submit({ consent = true, askTown = false } = {}) {
     if (consent) await this.field("consent").check();
