@@ -11,11 +11,11 @@ test.describe("World map", () => {
     expect(await world.countries.count()).toBeGreaterThan(100);
   });
 
-  test(`"Select a country to start", the + before the words, on the map's "Choose the Country" plaque (under the map on narrower screens; on a phone, large at the bottom of the screen, always there), in the middle`, async ({ page, world }) => {
+  test(`"Add yourself, a community or a store to the map", the + before the words, on the map's "Choose the Country" plaque (under the map on narrower screens; on a phone, large at the bottom of the screen, always there), in the middle`, async ({ page, world }) => {
     await world.goto();
     const join = page.locator("#join-button");
     await expect(join).toBeVisible();
-    await expect(page.locator("#join-button-text")).toHaveText("Select a country to start");
+    await expect(page.locator("#join-button-text")).toHaveText("Add yourself, a community or a store to the map");
     const words = (await page.locator("#join-button-text").boundingBox())!;
     const plus = (await page.locator("#join-button-plus").boundingBox())!;
     expect(plus.x + plus.width).toBeLessThanOrEqual(words.x + 1);
@@ -156,13 +156,13 @@ test.describe("World map", () => {
     await expect(page.locator("#world-map .plaque")).toHaveCount(0);
   });
 
-  test('there is no search box above the map any more: the country is picked with "Select a country to start"', async ({ page, world }) => {
+  test('there is no search box above the map any more: the country is picked with "Add yourself, a community or a store to the map"', async ({ page, world }) => {
     await world.goto();
     await expect(page.locator("#country-search")).toHaveCount(0);
     await expect(world.joinButton).toBeVisible();
   });
 
-  test('a bar along the bottom has a "T9A News!" button to the Ninth Age news (on a phone, fixed right above "Select a country to start")', async ({ page, world }) => {
+  test('a bar along the bottom has a "T9A News!" button to the Ninth Age news (on a phone, fixed right above "Add yourself, a community or a store to the map")', async ({ page, world }) => {
     await world.goto();
     const phone = await world.isPhone();
     const bar = page.locator("#news-bar");

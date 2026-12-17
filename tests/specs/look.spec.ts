@@ -175,9 +175,11 @@ test.describe("One look", () => {
     await expect(page.locator("#country-events")).toBeHidden();
   });
 
-  test(`"Add a community, store or yourself on the map" and "Add event" come first under the country's name, then "Go back"`, async ({ world, country }) => {
+  test(`"Add yourself, a community or a store to the map" and "Add event" come first under the country's name, then "Go back"`, async ({ world, country }) => {
     await world.goto("Poland");
-    await expect(country.addButton).toHaveText("Add a community, store or yourself on the map");
+    await expect(country.addButton).toHaveText("Add yourself, a community or a store to the map");
+    // The home page's button says the same (CR-27).
+    await expect(country.page.locator("#join-button-text")).toHaveText("Add yourself, a community or a store to the map");
     await expect(country.addEventButton).toHaveText("Add event");
     await expect(country.backButton).toHaveText("Go back");
     await country.waitForUnfurled();

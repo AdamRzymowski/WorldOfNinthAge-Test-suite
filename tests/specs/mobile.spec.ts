@@ -33,7 +33,7 @@ async function expectFitsScreen(page: Page, locator: Locator) {
 }
 
 test.describe("Phone layout", () => {
-  test(`the world map page fits the screen, with "Select a country to start" always in reach at the bottom`, async ({ page, world }) => {
+  test(`the world map page fits the screen, with "Add yourself, a community or a store to the map" always in reach at the bottom`, async ({ page, world }) => {
     await world.goto();
     await expectNoSidewaysScroll(page);
     await expect(world.joinButton).toBeInViewport();
@@ -50,7 +50,7 @@ test.describe("Phone layout", () => {
     expect(credit.y + credit.height).toBeLessThanOrEqual(note.y + 1); // above the note, not over it
   });
 
-  test("☰ sits at the right end of the news bar, right above \"Select a country to start\"; the zoom buttons in the map's bottom left", async ({ page, world }) => {
+  test("☰ sits at the right end of the news bar, right above \"Add yourself, a community or a store to the map\"; the zoom buttons in the map's bottom left", async ({ page, world }) => {
     await world.goto();
     const menu = (await page.locator("#menu-button").boundingBox())!;
     const news = (await page.locator("#news-bar").boundingBox())!;
@@ -223,7 +223,7 @@ test.describe("Phone layout", () => {
     await expectFitsScreen(page, page.locator("#change-dialog"));
   });
 
-  test("the bottom block (the news bar with ☰, and \"Select a country to start\") stays put while the page scrolls", async ({ page, world }) => {
+  test("the bottom block (the news bar with ☰, and \"Add yourself, a community or a store to the map\") stays put while the page scrolls", async ({ page, world }) => {
     await world.goto();
     await world.filter("events"); // a long page: the events list under the map
     const where = () => Promise.all(["#news-bar", "#menu-button", "#join-slot"].map(async (id) => (await page.locator(id).boundingBox())!.y));

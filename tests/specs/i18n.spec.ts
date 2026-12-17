@@ -42,9 +42,9 @@ test.describe("Languages", () => {
   test("?lang= picks one, and the choice stays for the next visit", async ({ page, world }) => {
     await world.goto("", { lang: "de" });
     await expect(page.locator("#site-root")).toHaveAttribute("lang", "de");
-    await expect(page.locator("#join-button")).toContainText("Wähle ein Land, um zu beginnen");
+    await expect(page.locator("#join-button")).toContainText("Füge dich, eine Community oder einen Laden zur Karte hinzu");
     await page.goto("/");
-    await expect(page.locator("#join-button")).toContainText("Wähle ein Land, um zu beginnen");
+    await expect(page.locator("#join-button")).toContainText("Füge dich, eine Community oder einen Laden zur Karte hinzu");
   });
 
   test("the selector reloads the page in the language, and remembers it", async ({ page, world, country }) => {
@@ -115,7 +115,7 @@ test.describe("Languages", () => {
     expect(await covers('700 16px "Alegreya SC"', "Українська")).toBe(true);
     expect(await covers('400 16px "Alegreya"', "Їжак ґанок")).toBe(true);
     expect(await page.locator("#join-button").evaluate((el) => getComputedStyle(el).fontFamily)).toContain("Alegreya SC");
-    await expect(page.locator("#join-button-text")).toHaveText("Оберіть країну, щоб почати");
+    await expect(page.locator("#join-button-text")).toHaveText("Додати себе, спільноту або магазин на мапу");
   });
 
   for (const lang of LANGUAGES) {

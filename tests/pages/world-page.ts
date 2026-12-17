@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { item, items } from "../support/ids";
 
-/** The landing page: the painted world map, and "Select a country to start" under it. */
+/** The landing page: the painted world map, and "Add yourself, a community or a store to the map" under it. */
 export class WorldPage {
   readonly map: Locator;
   readonly countries: Locator;
@@ -81,7 +81,7 @@ export class WorldPage {
     return this.page.locator(item("country", name));
   }
 
-  /** "Select a country to start", then the country from the box's list (it opens ready to plant).
+  /** "Add yourself, a community or a store to the map", then the country from the box's list (it opens ready to plant).
    *  typed is what goes in the box (the name in the page's language); country is the English name. */
   async pickCountry(country: string, typed = country) {
     if (await this.joinButton.isVisible()) await this.joinButton.click();
