@@ -60,7 +60,6 @@ test.describe("Gallery", () => {
     await world.goto("Poland");
     await country.waitForStreetMap();
     await country.addButton.click();
-    await country.clickStreetMap();
     await joinForm.fill({ type: "Store" });
     await expect(joinForm.page.locator("#join-photo")).toHaveCount(0);
   });

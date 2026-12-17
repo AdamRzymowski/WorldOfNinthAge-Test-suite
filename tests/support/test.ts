@@ -77,6 +77,16 @@ export async function mockAddress(page: Page, { lat, lon }: { lat: number; lon: 
   );
 }
 
+/** Makes the address search find each place named at its spot (the first whose
+ *  name is in what's searched for), and nothing else. */
+export async function mockPlaces(page: Page, places: Record<string, { lat: number; lon: number }>) {
+  await page.route("https://nominatim.openstreetmap.org/**", (route) => {
+    const query = new URL(route.request().url()).searchParams.get("q") ?? "";
+    const found = Object.entries(places).find(([name]) => query.includes(name))?.[1];
+    return route.fulfill({ json: found ? [{ lat: String(found.lat), lon: String(found.lon) }] : [] });
+  });
+}
+
 /** One field of a multipart (banner form) or URL-encoded (tip form) post. */
 export function postedField(request: Request, name: string): string | null {
   const body = request.postData() ?? "";
