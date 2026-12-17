@@ -177,7 +177,7 @@ test.describe("Languages", () => {
 
   test("a country can be picked by its name in the language", async ({ world, country }) => {
     await world.goto("", { lang: "pl" });
-    await world.pickCountry("Germany", "Niemcy"); // typed in Polish; its ID is by the English name
+    await world.pickCountry("Germany", { typed: "Niemcy" }); // typed in Polish; its ID is by the English name
     await country.expectOpen("Niemcy");
   });
 

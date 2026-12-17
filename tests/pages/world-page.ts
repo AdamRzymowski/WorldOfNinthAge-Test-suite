@@ -1,16 +1,18 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { item, items } from "../support/ids";
 
-/** The landing page: the painted world map, and "Add yourself, a community or a store to the map" under it. */
+/** The landing page: the painted world map, and its two buttons, "Select a country to start" and "Add yourself, a community or a store to the map". */
 export class WorldPage {
   readonly map: Locator;
   readonly countries: Locator;
+  readonly selectButton: Locator;
   readonly joinButton: Locator;
   readonly countryBox: Locator;
 
   constructor(readonly page: Page) {
     this.map = page.locator("#world-map");
     this.countries = page.locator(items("world-countries", "country"));
+    this.selectButton = page.locator("#select-button");
     this.joinButton = page.locator("#join-button");
     this.countryBox = page.locator("#join-country"); // by id: its label is translated
   }
@@ -81,10 +83,12 @@ export class WorldPage {
     return this.page.locator(item("country", name));
   }
 
-  /** "Add yourself, a community or a store to the map", then the country from the box's list (it opens ready to plant).
+  /** "Select a country to start", then the country from the box's list. With adding, the add button instead: it opens with the banner form.
+   *  When one of them was already clicked, only picks the country.
    *  typed is what goes in the box (the name in the page's language); country is the English name. */
-  async pickCountry(country: string, typed = country) {
-    if (await this.joinButton.isVisible()) await this.joinButton.click();
+  async pickCountry(country: string, { typed = country, adding = false }: { typed?: string; adding?: boolean } = {}) {
+    const button = adding ? this.joinButton : this.selectButton;
+    if (await button.isVisible()) await button.click();
     await this.countryBox.fill(typed);
     await this.page.locator(item("join-country", country)).click();
   }

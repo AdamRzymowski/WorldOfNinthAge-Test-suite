@@ -11,68 +11,102 @@ test.describe("World map", () => {
     expect(await world.countries.count()).toBeGreaterThan(100);
   });
 
-  test(`"Add yourself, a community or a store to the map", the + before the words, on the map's "Choose the Country" plaque (under the map on narrower screens; on a phone, large at the bottom of the screen, always there), in the middle`, async ({ page, world }) => {
+  test(`"Select a country to start" and "Add yourself, a community or a store to the map" (the + before its words), side by side under the map's title (on narrower screens, one above the other under the map; on a phone, at the bottom of the screen, always there)`, async ({ page, world }) => {
     await world.goto();
-    const join = page.locator("#join-button");
-    await expect(join).toBeVisible();
+    const select = page.locator("#select-button");
+    const add = page.locator("#join-button");
+    await expect(page.locator("#select-button-text")).toHaveText("Select a country to start");
     await expect(page.locator("#join-button-text")).toHaveText("Add yourself, a community or a store to the map");
     const words = (await page.locator("#join-button-text").boundingBox())!;
     const plus = (await page.locator("#join-button-plus").boundingBox())!;
     expect(plus.x + plus.width).toBeLessThanOrEqual(words.x + 1);
     const map = (await world.map.boundingBox())!;
-    const box = (await join.boundingBox())!;
+    const first = (await select.boundingBox())!;
+    const second = (await add.boundingBox())!;
     const frame = (await page.locator("#world-frame").boundingBox())!;
     const screen = page.viewportSize()!;
+    const middle = (box: { x: number; width: number }) => box.x + box.width / 2;
     if (await world.isPhone()) {
-      expect(box.y + box.height).toBeGreaterThan(screen.height - 30); // at the bottom of the screen
-      expect(box.width).toBeGreaterThan(screen.width * 0.9); // across it
-      expect(box.height).toBeGreaterThanOrEqual(56); // large
+      expect(second.y).toBeGreaterThanOrEqual(first.y + first.height); // one above the other
+      expect(second.y + second.height).toBeGreaterThan(screen.height - 30); // at the bottom of the screen
+      for (const box of [first, second]) {
+        expect(box.width).toBeGreaterThan(screen.width * 0.9); // across it
+        expect(box.height).toBeGreaterThanOrEqual(48); // big enough for the thumb
+      }
       // Stuck there: still in the same place at the end of the page.
       await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-      expect(Math.abs((await join.boundingBox())!.y - box.y)).toBeLessThan(2);
-      await expect(join).toBeInViewport();
+      expect(Math.abs((await select.boundingBox())!.y - first.y)).toBeLessThan(2);
+      expect(Math.abs((await add.boundingBox())!.y - second.y)).toBeLessThan(2);
     } else if (screen.width >= 1100) {
-      // The painted plaque's middle is 5.5% of the map's width from its top.
-      expect(Math.abs(box.y + box.height / 2 - (map.y + map.width * 0.055))).toBeLessThan(6); // on the plaque
+      expect(second.x).toBeGreaterThanOrEqual(first.x + first.width); // side by side…
+      for (const box of [first, second]) {
+        // …in a line 5.5% of the map's width from its top, under its title.
+        expect(Math.abs(box.y + box.height / 2 - (map.y + map.width * 0.055))).toBeLessThan(6);
+      }
+      // Clear of the buttons in the map's top corners.
+      const major = (await page.locator("#major-button").boundingBox())!;
+      const learn = (await page.locator("#learn-more-link").boundingBox())!;
+      expect(first.x).toBeGreaterThanOrEqual(major.x + major.width);
+      expect(second.x + second.width).toBeLessThanOrEqual(learn.x);
     } else {
-      expect(box.y).toBeGreaterThanOrEqual(frame.y + frame.height - 1); // under the map
-      expect(box.y).toBeLessThan(frame.y + frame.height + 60); // right under it
+      expect(first.y).toBeGreaterThanOrEqual(frame.y + frame.height - 1); // under the map
+      expect(first.y).toBeLessThan(frame.y + frame.height + 60); // right under it
+      expect(second.y).toBeGreaterThanOrEqual(first.y + first.height);
     }
-    expect(Math.abs(box.x + box.width / 2 - (map.x + map.width / 2))).toBeLessThan(map.width * 0.03); // in the middle
+    // The two together, in the middle.
+    expect(Math.abs(middle((await page.locator("#join-buttons").boundingBox())!) - middle(map))).toBeLessThan(map.width * 0.03);
   });
 
-  test('once clicked, the button gives way to "Choose a country to start" in its place', async ({ page, world }) => {
-    await world.goto();
-    const join = page.locator("#join-button");
-    const before = (await join.boundingBox())!;
-    await join.click();
-    await expect(join).toBeHidden();
-    await expect(join).toHaveAttribute("aria-pressed", "true");
-    const hint = page.locator("#join-hint");
-    await expect(hint).toHaveText("Choose a country to start");
-    const after = (await hint.boundingBox())!;
-    if (await world.isPhone()) {
-      // In the bar at the bottom of the screen, which grows upwards for the country box under it.
-      const bar = (await page.locator("#join-slot").boundingBox())!;
-      expect(bar.y + bar.height).toBeCloseTo(page.viewportSize()!.height, 0);
-      expect(after.y).toBeGreaterThanOrEqual(bar.y);
-      await expect(page.locator("#join-country")).toBeInViewport();
-    } else {
-      expect(Math.abs(after.y - before.y)).toBeLessThan(12);
-    }
+  for (const [id, other] of [["select-button", "join-button"], ["join-button", "select-button"]]) {
+    test(`#${id}: once either is clicked, both buttons give way to "Choose a country to start" in their place; × brings them back`, async ({ page, world }) => {
+      await world.goto();
+      const button = page.locator(`#${id}`);
+      const before = (await page.locator("#join-buttons").boundingBox())!;
+      await button.click();
+      await expect(button).toBeHidden();
+      await expect(page.locator(`#${other}`)).toBeHidden();
+      await expect(button).toHaveAttribute("aria-pressed", "true");
+      await expect(page.locator(`#${other}`)).toHaveAttribute("aria-pressed", "false");
+      const hint = page.locator("#join-hint");
+      await expect(hint).toHaveText("Choose a country to start");
+      const after = (await hint.boundingBox())!;
+      if (await world.isPhone()) {
+        // In the bar at the bottom of the screen, with the country box under it.
+        const bar = (await page.locator("#join-slot").boundingBox())!;
+        expect(bar.y + bar.height).toBeCloseTo(page.viewportSize()!.height, 0);
+        expect(after.y).toBeGreaterThanOrEqual(bar.y);
+        await expect(page.locator("#join-country")).toBeInViewport();
+      } else {
+        expect(Math.abs(after.y - before.y)).toBeLessThan(12);
+      }
 
-    await page.locator("#join-cancel").click();
-    await expect(hint).toBeHidden();
-    await expect(join).toBeVisible();
-    await expect(join).toBeFocused();
-  });
+      await page.locator("#join-cancel").click();
+      await expect(hint).toBeHidden();
+      await expect(page.locator(`#${other}`)).toBeVisible();
+      await expect(button).toBeVisible();
+      await expect(button).toBeFocused();
+      await expect(button).toHaveAttribute("aria-pressed", "false");
+    });
+  }
 
-  test("choosing a country after it opens the banner form at once", async ({ page, world, country, joinForm }) => {
+  test("choosing a country after the add button opens the banner form at once", async ({ page, world, country, joinForm }) => {
     await world.goto();
-    await world.pickCountry("Poland");
+    await world.pickCountry("Poland", { adding: true });
     await country.expectOpen("Poland");
     await expect(joinForm.dialog).toBeVisible();
     await expect(joinForm.field("country")).toHaveValue("Poland");
+    await expect(page.locator("#join-hint")).toBeHidden();
+  });
+
+  test('choosing a country after "Select a country to start" opens the country, with no form', async ({ page, world, country, joinForm }) => {
+    await world.goto();
+    // The add button first, given up: it mustn't leave the form waiting.
+    await page.locator("#join-button").click();
+    await page.locator("#join-cancel").click();
+    await world.pickCountry("Poland");
+    await country.expectOpen("Poland");
+    await expect(country.addButton).toBeVisible();
+    await expect(joinForm.dialog).toBeHidden();
     await expect(page.locator("#join-hint")).toBeHidden();
   });
 
@@ -144,7 +178,7 @@ test.describe("World map", () => {
 
     await page.locator("#join-button").click();
     await expect(box).toHaveValue("");
-    await world.pickCountry("Poland"); // as a click on the map: the country opens, with the banner form
+    await world.pickCountry("Poland"); // as a click on the map: the country opens, with the banner form (the add button was clicked)
     await country.expectOpen("Poland");
     await expect(joinForm.dialog).toBeVisible();
     await expect(joinForm.field("country")).toHaveValue("Poland");
@@ -156,13 +190,13 @@ test.describe("World map", () => {
     await expect(page.locator("#world-map .plaque")).toHaveCount(0);
   });
 
-  test('there is no search box above the map any more: the country is picked with "Add yourself, a community or a store to the map"', async ({ page, world }) => {
+  test('there is no search box above the map any more: the country is picked with "Select a country to start"', async ({ page, world }) => {
     await world.goto();
     await expect(page.locator("#country-search")).toHaveCount(0);
-    await expect(world.joinButton).toBeVisible();
+    await expect(world.selectButton).toBeVisible();
   });
 
-  test('a bar along the bottom has a "T9A News!" button to the Ninth Age news (on a phone, fixed right above "Add yourself, a community or a store to the map")', async ({ page, world }) => {
+  test('a bar along the bottom has a "T9A News!" button to the Ninth Age news (on a phone, fixed right above the two buttons)', async ({ page, world }) => {
     await world.goto();
     const phone = await world.isPhone();
     const bar = page.locator("#news-bar");

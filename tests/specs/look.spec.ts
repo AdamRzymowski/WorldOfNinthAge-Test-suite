@@ -63,9 +63,10 @@ test.describe("One look", () => {
     await expectButton(eventForm.cancelButton, "Cancel");
   });
 
-  test("on the home page, the join, language and news buttons are red and the news bar is black", async ({ page, world }) => {
+  test("on the home page, the two big buttons, language and news buttons are red and the news bar is black", async ({ page, world }) => {
     await world.goto();
-    await expectButton(page.locator("#join-button"), "the join button");
+    await expectButton(page.locator("#select-button"), "Select a country to start");
+    await expectButton(page.locator("#join-button"), "the add button");
     await expectButton(page.locator("#lang-select"), "the language");
     await expectButton(page.locator("#news-link"), "T9A News!");
     await expectInfo(page.locator("#news-bar"), "the news bar");
