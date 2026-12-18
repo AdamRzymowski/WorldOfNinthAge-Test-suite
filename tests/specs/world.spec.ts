@@ -334,7 +334,7 @@ test.describe("World map", () => {
     }
   });
 
-  test(`The Ninth Age's emblem, large, in the map's bottom left corner (over the compass, under the next major events, above the "AI-generated" tag; not on a phone), linking to The Ninth Age; the banner right of "Major global community events", top-aligned`, async ({ page, world }) => {
+  test(`The Ninth Age's emblem, large, in the map's bottom left corner (over the compass, under the next major events; not on a phone), linking to The Ninth Age; the banner right of "Major global community events", top-aligned`, async ({ page, world }) => {
     await page.clock.setFixedTime(new Date("2026-11-10T12:00:00"));
     await page.route("**/data/communities.json", async (route) => {
       const fixture = await (await route.fetch()).json();
@@ -353,12 +353,11 @@ test.describe("World map", () => {
     await expect(page.locator("#t9a-emblem-link")).toHaveAttribute("href", "https://www.the-ninth-age.com/");
     const e = (await emblem.boundingBox())!;
     const map = (await world.map.boundingBox())!;
-    const note = (await page.locator("#ai-note").boundingBox())!;
     const preview = (await page.locator("#major-preview").boundingBox())!;
     expect(e.x + e.width / 2).toBeLessThan(map.x + map.width * 0.25); // the left quarter
     expect(e.y + e.height / 2).toBeGreaterThan(map.y + map.height / 2); // the bottom half
     expect(e.height).toBeGreaterThanOrEqual(130); // large
-    expect(e.y + e.height).toBeLessThanOrEqual(note.y); // above the "AI-generated" tag
+    expect(e.y + e.height).toBeLessThanOrEqual(map.y + map.height); // within the map
     expect(e.y).toBeGreaterThanOrEqual(preview.y + preview.height); // under the next major events
     const b = (await banner.boundingBox())!;
     const major = (await page.locator("#major-button-text").boundingBox())!;
@@ -402,15 +401,12 @@ test.describe("World map", () => {
     await expect(page.locator("#who")).toBeInViewport();
   });
 
-  test("the painted map says in small print it's an AI-generated temporary placeholder, in its bottom left corner (bottom right on a phone, where the zoom buttons take the left)", async ({ page, world }) => {
+  test('there is no "AI-generated temporary placeholder" note on the map any more; the line under the map says its images are tagged', async ({ page, world }) => {
     await world.goto();
-    const note = page.locator("#ai-note");
-    await expect(note).toHaveText("AI-generated temporary placeholder");
-    const box = (await note.boundingBox())!;
-    const map = (await world.map.boundingBox())!;
-    if (await world.isPhone()) expect(box.x + box.width).toBeGreaterThan(map.x + map.width - 30);
-    else expect(box.x).toBeLessThan(map.x + 30);
-    expect(box.y + box.height).toBeGreaterThan(map.y + map.height - 30);
+    await expect(page.locator("#ai-note")).toHaveCount(0);
+    expect(await page.locator("#site-root").textContent()).not.toContain("temporary placeholder");
+    // The artwork has its own small "AI gen" tag, painted on it (CR-26).
+    await expect(page.locator("#ai-art-note-tagged")).toBeVisible();
   });
 
   test("a #country link opens that country", async ({ world, country }) => {

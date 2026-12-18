@@ -42,14 +42,14 @@ test.describe("Phone layout", () => {
     }
   });
 
-  test("New Recruit's credit sits in the map's bottom right corner, above the placeholder note", async ({ page, world }) => {
+  test("New Recruit's credit sits in the map's bottom right corner", async ({ page, world }) => {
     await world.goto();
     const credit = (await page.locator("#nr-credit").boundingBox())!;
-    const note = (await page.locator("#ai-note").boundingBox())!;
     const map = (await world.map.boundingBox())!;
     expect(credit.x + credit.width).toBeLessThanOrEqual(map.x + map.width + 1); // within the map
     expect(credit.x + credit.width).toBeGreaterThan(map.x + map.width - 40); // its right side
-    expect(credit.y + credit.height).toBeLessThanOrEqual(note.y + 1); // above the note, not over it
+    expect(credit.y + credit.height).toBeLessThanOrEqual(map.y + map.height + 1);
+    expect(credit.y + credit.height).toBeGreaterThan(map.y + map.height - 20); // in the corner itself (CR-31)
   });
 
   test("☰ sits at the right end of the news bar, right above the two buttons; the zoom buttons in the map's bottom left", async ({ page, world }) => {
