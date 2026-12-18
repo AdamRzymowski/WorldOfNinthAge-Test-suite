@@ -105,12 +105,14 @@ test.describe("Security", () => {
     await expect(page.locator("#join-osm-credit")).toHaveText("Address search © OpenStreetMap contributors");
   });
 
-  test("the home page and the privacy note say it's a fan-made map, not The Ninth Age's own", async ({ page, world }) => {
-    const NOTE = "A fan-made community map. Not affiliated with or endorsed by The Ninth Age.";
+  test("the home page and the privacy note say who created the map; the privacy note, that it isn't The Ninth Age's own", async ({ page, world }) => {
+    const NOTE = "Created by Adam Rzymowski, T9A volunteer";
     await world.goto();
     await expect(page.locator("#fan-note")).toHaveText(NOTE);
     await page.goto("/privacy.html");
     await expect(page.locator("#fan-note")).toHaveText(NOTE);
+    // The one place left that says so (CR-30).
+    await expect(page.locator("#privacy-who")).toContainText("not by The Ninth Age itself");
   });
 
   // CR-22: a general AI disclaimer (only the map artwork is tagged) and a call for artists.

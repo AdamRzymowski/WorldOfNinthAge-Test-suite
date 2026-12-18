@@ -297,7 +297,7 @@ test.describe("World map", () => {
     expect(centre).toBe("https://www.youtube.com/@the9thage/videos");
   });
 
-  test("the fan-made note at the end of the page clears the news bar", async ({ page, world }) => {
+  test("the notes at the end of the page clear the news bar", async ({ page, world }) => {
     await world.goto();
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     const note = (await page.locator("#fan-note").boundingBox())!;
