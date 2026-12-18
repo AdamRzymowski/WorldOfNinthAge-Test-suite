@@ -89,6 +89,33 @@ test.describe("World map", () => {
     });
   }
 
+  test("either button puts the cursor in the country box, its list still closed, to type at once (on a phone, the keyboard stays on ×)", async ({ page, world, country }) => {
+    await world.goto();
+    const box = page.locator("#join-country");
+    const list = page.locator("#join-country-list");
+    for (const id of ["join-button", "select-button"]) {
+      await page.locator(`#${id}`).click();
+      if (await world.isPhone()) {
+        // The on-screen keyboard would cover the map.
+        await expect(page.locator("#join-cancel")).toBeFocused();
+        await expect(list).toBeHidden();
+      } else {
+        await expect(box).toBeFocused();
+        await expect(list).toBeHidden();
+        // Enter with nothing typed picks nothing, and doesn't close the box.
+        await page.keyboard.press("Enter");
+        await expect(box).toBeVisible();
+        await expect(box).toBeFocused();
+      }
+      if (id === "join-button") await page.locator("#join-cancel").click();
+    }
+    if (await world.isPhone()) return;
+    await page.keyboard.type("pol");
+    await expect(page.locator(item("join-country", "Poland"))).toHaveAttribute("aria-selected", "true");
+    await page.keyboard.press("Enter");
+    await country.expectOpen("Poland");
+  });
+
   test("choosing a country after the add button opens the banner form at once", async ({ page, world, country, joinForm }) => {
     await world.goto();
     await world.pickCountry("Poland", { adding: true });
@@ -175,6 +202,7 @@ test.describe("World map", () => {
     await box.press("Escape");
     await expect(page.locator("#join-hint")).toBeHidden();
     await expect(box).toBeHidden();
+    await expect(page.locator("#join-button")).toBeFocused();
 
     await page.locator("#join-button").click();
     await expect(box).toHaveValue("");
