@@ -16,7 +16,8 @@ test.describe("Report a bug", () => {
       expect(bug.y + bug.height).toBeGreaterThan(map.y + map.height - 60); // at the map's bottom
       expect(bug.x + bug.width).toBeLessThanOrEqual(credit.x + 1); // left of the credit
       expect(Math.abs(bug.y + bug.height / 2 - (credit.y + credit.height / 2))).toBeLessThan(4); // on its row
-      expect(bug.y).toBeGreaterThanOrEqual(zoom.y + zoom.height); // under the zoom buttons
+      // Under the zoom buttons, or they're in the other corner (CR-32).
+      expect(bug.y >= zoom.y + zoom.height || zoom.x + zoom.width <= bug.x).toBe(true);
     } else {
       await expect(page.locator("#bug-button")).toBeHidden(); // not on the page
       await world.openMenu();

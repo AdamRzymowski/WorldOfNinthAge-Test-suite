@@ -4,6 +4,8 @@ import { item, itemId, items } from "../support/ids";
 /** The countries listed while choosing one ("join-country-poland"...), not "No country by that name". */
 const OPTIONS = '#join-country-list > [id^="join-country-"]:not(#join-country-none)';
 
+type Box = { x: number; y: number; width: number; height: number };
+
 test.describe("World map", () => {
   test("draws the world's countries", async ({ world }) => {
     await world.goto();
@@ -334,7 +336,7 @@ test.describe("World map", () => {
     }
   });
 
-  test(`The Ninth Age's emblem, large, in the map's bottom left corner (over the compass, under the next major events; not on a phone), linking to The Ninth Age; the banner right of "Major global community events", top-aligned`, async ({ page, world }) => {
+  test(`The Ninth Age's emblem, large, on the map's right, under "Show only stores" (not on a phone), linking to The Ninth Age; the banner right of "Major global community events", top-aligned`, async ({ page, world }) => {
     await page.clock.setFixedTime(new Date("2026-11-10T12:00:00"));
     await page.route("**/data/communities.json", async (route) => {
       const fixture = await (await route.fetch()).json();
@@ -353,16 +355,52 @@ test.describe("World map", () => {
     await expect(page.locator("#t9a-emblem-link")).toHaveAttribute("href", "https://www.the-ninth-age.com/");
     const e = (await emblem.boundingBox())!;
     const map = (await world.map.boundingBox())!;
-    const preview = (await page.locator("#major-preview").boundingBox())!;
-    expect(e.x + e.width / 2).toBeLessThan(map.x + map.width * 0.25); // the left quarter
-    expect(e.y + e.height / 2).toBeGreaterThan(map.y + map.height / 2); // the bottom half
+    const stores = (await page.locator("#world-stores-toggle").boundingBox())!;
+    expect(e.x + e.width / 2).toBeGreaterThan(map.x + map.width * 0.75); // the right quarter
+    expect(e.y).toBeGreaterThanOrEqual(stores.y + stores.height); // under "Show only stores"
     expect(e.height).toBeGreaterThanOrEqual(130); // large
     expect(e.y + e.height).toBeLessThanOrEqual(map.y + map.height); // within the map
-    expect(e.y).toBeGreaterThanOrEqual(preview.y + preview.height); // under the next major events
     const b = (await banner.boundingBox())!;
     const major = (await page.locator("#major-button-text").boundingBox())!;
     expect(b.x).toBeGreaterThanOrEqual(major.x + major.width - 1); // right of "Major…"
     expect(Math.abs(b.y - major.y)).toBeLessThan(4); // top-aligned
+  });
+
+  // CR-32 (KD-13): js/corners.js measures the room there is.
+  test("the next major events and the emblem keep clear of each other, the buttons and the zoom, however wide the window; the list has every event", async ({ page, world }) => {
+    test.skip(await world.isPhone(), "a phone has neither on the map");
+    const names = ["Bavarian Team Championship 2027", "Heart Breaker III Teams Challenge", "Scandinavian Grand Masters Championship"];
+    const majorEvents = names.map((name, n) => ({ name, start: `2026-12-0${n + 1}`, country: "Germany", links: [] }));
+    await page.clock.setFixedTime(new Date("2026-11-10T12:00:00"));
+    await page.route("**/data/communities.json", async (route) => {
+      const fixture = await (await route.fetch()).json();
+      await route.fulfill({ json: { ...fixture, majorEvents } });
+    });
+    await world.goto();
+    const [zoom, emblem, stores, foot] = ["#map-zoom", "#t9a-emblem", "#world-stores-toggle", "#map-foot"].map((id) => page.locator(id));
+    const shown = page.locator(items("major-preview", "major-preview")).filter({ visible: true });
+    const overlap = (a: Box, b: Box) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+    for (const [width, height, zoomOnLeft, events] of [[1900, 950, false, 3], [1280, 800, true, 3], [1024, 768, true, null], [800, 768, true, null]] as const) {
+      await page.setViewportSize({ width, height });
+      if (zoomOnLeft) await expect(zoom).toHaveClass(/on-left/);
+      else await expect(zoom).not.toHaveClass(/on-left/);
+      if (events) await expect(shown).toHaveCount(events);
+      const z = (await zoom.boundingBox())!;
+      const map = (await page.locator("#map-stage").boundingBox())!;
+      for (const li of await shown.all()) {
+        const box = (await li.boundingBox())!;
+        expect(overlap(box, z), `an event over the zoom buttons at ${width}`).toBe(false);
+        expect(box.y + box.height).toBeLessThanOrEqual(map.y + map.height);
+      }
+      expect(overlap(z, (await stores.boundingBox())!), `zoom over "Show only stores" at ${width}`).toBe(false);
+      if (width >= 1024) {
+        const e = (await emblem.boundingBox())!;
+        for (const other of [zoom, stores, foot]) expect(overlap(e, (await other.boundingBox())!), `the emblem over something at ${width}`).toBe(false);
+      } else await expect(emblem).toBeHidden(); // no room
+    }
+    await page.locator("#major-button-text").click();
+    await expect(page.locator(items("major-list", "major-event"))).toHaveCount(3);
   });
 
   test("the next major events show under their button, each opening the full list", async ({ page, world }) => {
