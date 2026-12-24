@@ -200,6 +200,23 @@ test.describe("One look", () => {
     }
   });
 
+  test("titles are in capitals, every other button, name and label in sentence case (CR-33)", async ({ page, world, country, joinForm }) => {
+    // Cinzel has no lowercase letters; Alegreya has.
+    const font = (id: string) => page.locator(id).evaluate((el) => getComputedStyle(el).fontFamily.split(",")[0].replace(/["']/g, ""));
+    await world.goto();
+    const phone = await world.isPhone();
+    for (const id of ["#select-button", "#join-button", "#news-link", ...(phone ? [] : ["#learn-more-text"])]) expect(await font(id), id).toBe("Cinzel");
+    for (const id of ["#lang-select", ...(phone ? [] : ["#world-events-toggle", "#world-stores-toggle", "#bug-button"])]) expect(await font(id), id).toBe("Alegreya Headings");
+    await expect.poll(() => page.evaluate(() => [...document.fonts].some((f) => /Alegreya Headings/.test(f.family) && f.status === "loaded"))).toBe(true);
+
+    await world.goto("Poland");
+    for (const id of ["#country-title", "#communities-title", "#events-title"]) expect(await font(id), id).toBe("Cinzel");
+    for (const id of ["#add-button", "#country-back"]) expect(await font(id), id).toBe("Alegreya Headings");
+    await country.addButton.click();
+    await expect(joinForm.dialog).toBeVisible();
+    expect(await font("#join-title")).toBe("Cinzel");
+  });
+
   test(`the country's name, Add and the filter's buttons are centred across the top of the window`, async ({ page, world, country }) => {
     await world.goto("Poland");
     await country.waitForStreetMap();

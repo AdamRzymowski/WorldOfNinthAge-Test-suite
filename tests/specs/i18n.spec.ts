@@ -105,6 +105,7 @@ test.describe("Languages", () => {
   test("Greek is set in a font that has Greek letters", async ({ page, world }) => {
     await world.goto("", { lang: "el" });
     await expect.poll(() => page.evaluate(() => document.fonts.check('700 16px "Alegreya SC"', "Ελληνικά"))).toBe(true);
+    await expect.poll(() => page.evaluate(() => document.fonts.check('700 16px "Alegreya Headings"', "Ελληνικά"))).toBe(true); // buttons and names (CR-33)
     expect(await page.locator("#join-button").evaluate((el) => getComputedStyle(el).fontFamily)).toContain("Alegreya SC");
   });
 
@@ -113,6 +114,7 @@ test.describe("Languages", () => {
     // Loaded on demand (the home page may not use plain Alegreya yet): a face with these letters loads.
     const covers = (font: string, text: string) => page.evaluate(async ([f, t]) => (await document.fonts.load(f, t)).some((face) => face.status === "loaded" && face.unicodeRange.toUpperCase().includes("U+400-")), [font, text] as const);
     expect(await covers('700 16px "Alegreya SC"', "Українська")).toBe(true);
+    expect(await covers('700 16px "Alegreya Headings"', "Українська")).toBe(true); // buttons and names (CR-33)
     expect(await covers('400 16px "Alegreya"', "Їжак ґанок")).toBe(true);
     expect(await page.locator("#join-button").evaluate((el) => getComputedStyle(el).fontFamily)).toContain("Alegreya SC");
     await expect(page.locator("#join-button-text")).toHaveText("Додати себе, спільноту або магазин на мапу");
