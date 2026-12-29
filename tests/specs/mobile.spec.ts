@@ -42,17 +42,38 @@ test.describe("Phone layout", () => {
     }
   });
 
-  test("New Recruit's credit sits in the map's bottom right corner", async ({ page, world }) => {
+  test('New Recruit\'s credit, who created the map and the AI note aren\'t on the home page, but on "Who makes this map" in the menu (CR-35)', async ({ page, world }) => {
+    const moved = ["#nr-credit", "#fan-note", "#ai-art-note"];
     await world.goto();
-    const credit = (await page.locator("#nr-credit").boundingBox())!;
-    const map = (await world.map.boundingBox())!;
-    expect(credit.x + credit.width).toBeLessThanOrEqual(map.x + map.width + 1); // within the map
-    expect(credit.x + credit.width).toBeGreaterThan(map.x + map.width - 40); // its right side
-    expect(credit.y + credit.height).toBeLessThanOrEqual(map.y + map.height + 1);
-    expect(credit.y + credit.height).toBeGreaterThan(map.y + map.height - 20); // in the corner itself (CR-31)
+    for (const id of moved) await expect(page.locator(id)).toBeHidden();
+    await world.openMenu();
+    await page.locator("#menu-who").click();
+    await expect(page).toHaveURL(/privacy/);
+    for (const id of moved) await expect(page.locator(id)).toBeInViewport();
+    await expect(page.locator("#nr-credit")).toHaveAttribute("href", "https://www.newrecruit.eu/");
+    // Under "Who runs this map", before the next part.
+    const next = (await page.locator("#privacy-public-title").boundingBox())!;
+    for (const id of moved) {
+      const box = (await page.locator(id).boundingBox())!;
+      expect(box.y + box.height, id).toBeLessThanOrEqual(next.y);
+      await expectFitsScreen(page, page.locator(id));
+    }
   });
 
-  test("☰ sits at the right end of the news bar, right above the two buttons; the zoom buttons in the map's bottom left", async ({ page, world }) => {
+  test("The Ninth Age's emblem stands in the map's top left corner, clear of the zoom buttons (CR-35)", async ({ page, world }) => {
+    await world.goto();
+    const emblem = (await page.locator("#t9a-emblem").boundingBox())!;
+    const map = (await world.map.boundingBox())!;
+    const zoom = (await page.locator("#map-zoom").boundingBox())!;
+    expect(emblem.x).toBeGreaterThanOrEqual(map.x);
+    expect(emblem.x + emblem.width).toBeLessThan(map.x + map.width / 2);
+    expect(emblem.y).toBeGreaterThanOrEqual(map.y);
+    expect(emblem.y + emblem.height / 2).toBeLessThan(map.y + map.height / 2);
+    expect(emblem.x + emblem.width).toBeLessThan(zoom.x);
+    await expect(page.locator("#t9a-emblem-link")).toHaveAttribute("href", "https://www.the-ninth-age.com/");
+  });
+
+  test('☰ sits at the right end of the news bar, right above the two buttons; the zoom buttons at the map\'s right, above its painted "AI gen" tag', async ({ page, world }) => {
     await world.goto();
     const menu = (await page.locator("#menu-button").boundingBox())!;
     const news = (await page.locator("#news-bar").boundingBox())!;
@@ -65,8 +86,9 @@ test.describe("Phone layout", () => {
     expect(Math.abs(news.y + news.height - bar.y)).toBeLessThan(2); // …which sits right on the join bar
     const zoom = (await page.locator("#map-zoom").boundingBox())!;
     const map = (await world.map.boundingBox())!;
-    expect(zoom.x).toBeLessThan(map.x + 24); // the map's left side
-    expect(zoom.y + zoom.height).toBeGreaterThan(map.y + map.height - 80); // at its bottom
+    expect(zoom.x + zoom.width).toBeGreaterThan(map.x + map.width - 24); // the map's right side
+    expect(zoom.y).toBeGreaterThan(map.y + map.height / 2); // its lower half…
+    expect(zoom.y + zoom.height).toBeLessThan(map.y + map.height * 0.92); // …above the painted "AI gen" tag
   });
 
   test("the menu: Filter on the map, the major events, Learn more about Ninth Age, Who makes this map and Privacy side by side, then Report a bug, all as wide as each other (the filters under it smaller)", async ({ page, world }) => {
@@ -233,9 +255,9 @@ test.describe("Phone layout", () => {
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     const after = await where();
     after.forEach((y, i) => expect(Math.abs(y - before[i])).toBeLessThan(2));
-    // The page's end clears the block: the AI note (CR-22), under who created the map, is above it.
-    const note = (await page.locator("#ai-art-note").boundingBox())!;
-    expect(note.y + note.height).toBeLessThanOrEqual(before[0] + 1);
+    // The page's end clears the block: the events list is above it.
+    const list = (await page.locator("#world-events-panel").boundingBox())!;
+    expect(list.y + list.height).toBeLessThanOrEqual(before[0] + 1);
   });
 
   test("the news banner fits the screen", async ({ page, world }) => {

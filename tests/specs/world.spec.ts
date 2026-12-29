@@ -299,8 +299,9 @@ test.describe("World map", () => {
     expect(centre).toBe("https://www.youtube.com/@the9thage/videos");
   });
 
-  test("the notes at the end of the page clear the news bar", async ({ page, world }) => {
+  test("the notes at the end of the page clear the news bar (a phone has none there)", async ({ page, world }) => {
     await world.goto();
+    test.skip(await world.isPhone(), "on \"Who makes this map\" instead (mobile.spec.ts)");
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     const note = (await page.locator("#fan-note").boundingBox())!;
     // The AI note (CR-22) comes under it, the last thing before the bar.
@@ -336,7 +337,7 @@ test.describe("World map", () => {
     }
   });
 
-  test(`The Ninth Age's emblem, large, on the map's right, under "Show only stores" (not on a phone), linking to The Ninth Age; the banner right of "Major global community events", top-aligned`, async ({ page, world }) => {
+  test(`The Ninth Age's emblem, large, on the map's right, under "Show only stores" (on a phone, top left), linking to The Ninth Age; the banner right of "Major global community events", top-aligned`, async ({ page, world }) => {
     await page.clock.setFixedTime(new Date("2026-11-10T12:00:00"));
     await page.route("**/data/communities.json", async (route) => {
       const fixture = await (await route.fetch()).json();
@@ -345,7 +346,7 @@ test.describe("World map", () => {
     await world.goto();
     const emblem = page.locator("#t9a-emblem");
     if (await world.isPhone()) {
-      await expect(emblem).toBeHidden();
+      await expect(emblem).toBeVisible(); // its place: mobile.spec.ts
       return;
     }
     const banner = page.locator("#major-button-banner");
@@ -439,11 +440,12 @@ test.describe("World map", () => {
     await expect(page.locator("#who")).toBeInViewport();
   });
 
-  test('there is no "AI-generated temporary placeholder" note on the map any more; the line under the map says its images are tagged', async ({ page, world }) => {
+  test('there is no "AI-generated temporary placeholder" note on the map any more; the line under the map (on a phone, on "Who makes this map") says its images are tagged', async ({ page, world }) => {
     await world.goto();
     await expect(page.locator("#ai-note")).toHaveCount(0);
     expect(await page.locator("#site-root").textContent()).not.toContain("temporary placeholder");
     // The artwork has its own small "AI gen" tag, painted on it (CR-26).
+    if (await world.isPhone()) await page.goto("/privacy.html#who");
     await expect(page.locator("#ai-art-note-tagged")).toBeVisible();
   });
 

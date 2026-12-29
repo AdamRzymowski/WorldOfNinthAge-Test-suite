@@ -185,13 +185,16 @@ test.describe("Events", () => {
     await expect(country.eventPart("Test Tournament", "2026-12-05", "source-logo")).toHaveCount(0);
   });
 
-  test("the world map credits New Recruit in its lower right corner, with its logo and a link", async ({ page, world }) => {
+  test('the world map credits New Recruit in its lower right corner, with its logo and a link (on a phone, "Who makes this map" does)', async ({ page, world }) => {
     await world.goto();
+    const phone = await world.isPhone();
+    if (phone) await page.goto("/privacy.html#who");
     const credit = page.locator("#nr-credit");
     await expect(credit).toHaveText("Events powered by New Recruit");
     await expect(page.locator("#nr-credit-text")).toHaveText("Events powered by New Recruit");
     await expect(credit).toHaveAttribute("href", "https://www.newrecruit.eu/");
     await expect(page.locator("#nr-credit-logo")).toBeVisible();
+    if (phone) return;
     const box = (await credit.boundingBox())!;
     const map = (await page.locator("#map-stage").boundingBox())!;
     expect(box.x + box.width).toBeGreaterThan(map.x + map.width - 40); // its right side

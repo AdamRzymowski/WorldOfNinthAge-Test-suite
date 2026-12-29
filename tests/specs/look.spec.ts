@@ -217,6 +217,20 @@ test.describe("One look", () => {
     expect(await font("#join-title")).toBe("Cinzel");
   });
 
+  test("the language's name stands in the middle of its selector, whole (CR-34)", async ({ page, world }) => {
+    for (const [where, id] of [["", "#lang-select"], ["Poland", "#country-lang-select"]] as const) {
+      await world.goto(where);
+      const box = await page.locator(id).evaluate((el) => {
+        const s = getComputedStyle(el);
+        const px = (v: string) => parseFloat(v);
+        return { align: s.textAlign, left: px(s.paddingLeft), right: px(s.paddingRight), room: el.clientHeight - px(s.paddingTop) - px(s.paddingBottom), font: px(s.fontSize) };
+      });
+      expect(box.align, id).toBe("center");
+      expect(box.left, id).toBe(box.right); // the arrow's room on both sides
+      expect(box.room, `${id}: room for the letters' tails`).toBeGreaterThanOrEqual(box.font * 1.3);
+    }
+  });
+
   test(`the country's name, Add and the filter's buttons are centred across the top of the window`, async ({ page, world, country }) => {
     await world.goto("Poland");
     await country.waitForStreetMap();
