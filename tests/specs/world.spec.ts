@@ -442,7 +442,7 @@ test.describe("World map", () => {
       await route.fulfill({ json: { ...fixture, majorEvents } });
     });
     await world.goto();
-    await expect(page.locator(items("major-preview", "major-preview"))).toHaveCount(3);
+    await expect(page.locator(items("major-preview", "major-preview")).filter({ visible: true })).toHaveCount(4);
     const first = page.locator(`#${itemId("major-preview", "Major 1", "2026-12-01")}-button`);
     await expect(page.locator(`#${itemId("major-preview", "Major 1", "2026-12-01")}-name`)).toHaveText("Major 1");
     // A red button like the others, with the blue glow of a country under the pointer.
@@ -451,6 +451,32 @@ test.describe("World map", () => {
     await page.locator(`#${itemId("major-preview", "Major 3", "2026-12-03")}-button`).click();
     await expect(page.locator("#major-dialog")).toBeVisible();
     await expect(page.locator(items("major-list", "major-event"))).toHaveCount(4);
+  });
+
+  test("every major event that fits has a tile on the map, down to the compass; a small window keeps the next ones (CR-38)", async ({ page, world }) => {
+    test.skip(await world.isPhone(), "a phone has them in the menu");
+    const majorEvents = [1, 2, 3, 4, 5, 6, 7].map((n) => ({ name: `Major team championship ${n}`, start: `2026-12-0${n}`, country: "Germany", links: [] }));
+    await page.clock.setFixedTime(new Date("2026-11-10T12:00:00"));
+    await page.route("**/data/communities.json", async (route) => {
+      const fixture = await (await route.fetch()).json();
+      await route.fulfill({ json: { ...fixture, majorEvents } });
+    });
+    await page.setViewportSize({ width: 1900, height: 950 });
+    await world.goto();
+    const tiles = page.locator(items("major-preview", "major-preview"));
+    const shown = tiles.filter({ visible: true });
+    await expect(shown).toHaveCount(7);
+    const last = (await shown.last().boundingBox())!;
+    const map = (await page.locator("#map-stage").boundingBox())!;
+    expect(last.y + last.height).toBeLessThanOrEqual(map.y + map.height * 0.73); // above the painted compass
+
+    await page.setViewportSize({ width: 1100, height: 768 });
+    await expect.poll(() => shown.count()).toBeLessThan(7);
+    expect(await shown.count()).toBeGreaterThanOrEqual(3);
+    await expect(tiles.first()).toBeVisible(); // the soonest stay
+    await expect(tiles.last()).toBeHidden();
+    await shown.last().click();
+    await expect(page.locator(items("major-list", "major-event"))).toHaveCount(7); // the list has them all
   });
 
   test("the bottom bar links to who makes the map and to the privacy note (on a phone, the ☰ menu)", async ({ page, world }) => {
