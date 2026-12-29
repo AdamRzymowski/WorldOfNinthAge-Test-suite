@@ -60,20 +60,27 @@ test.describe("Phone layout", () => {
     }
   });
 
-  test("The Ninth Age's emblem stands in the map's top left corner, clear of the zoom buttons (CR-35)", async ({ page, world }) => {
+  test("The Ninth Age's emblem and the language stand in the screen's top corners, clear of each other (CR-36)", async ({ page, world }) => {
     await world.goto();
     const emblem = (await page.locator("#t9a-emblem").boundingBox())!;
+    const language = (await page.locator("#lang-select").boundingBox())!;
     const map = (await world.map.boundingBox())!;
-    const zoom = (await page.locator("#map-zoom").boundingBox())!;
-    expect(emblem.x).toBeGreaterThanOrEqual(map.x);
-    expect(emblem.x + emblem.width).toBeLessThan(map.x + map.width / 2);
-    expect(emblem.y).toBeGreaterThanOrEqual(map.y);
-    expect(emblem.y + emblem.height / 2).toBeLessThan(map.y + map.height / 2);
-    expect(emblem.x + emblem.width).toBeLessThan(zoom.x);
+    const width = page.viewportSize()!.width;
+    for (const [name, box] of [["emblem", emblem], ["language", language]] as const) {
+      expect(box.x, name).toBeGreaterThanOrEqual(0);
+      expect(box.y, name).toBeGreaterThanOrEqual(0);
+      expect(box.y, name).toBeLessThanOrEqual(8); // at the top
+      expect(box.x + box.width, name).toBeLessThanOrEqual(width);
+    }
+    expect(emblem.x).toBeLessThanOrEqual(8); // the left corner
+    expect(width - language.x - language.width).toBeLessThanOrEqual(8); // the right one
+    expect(emblem.x + emblem.width).toBeLessThan(language.x);
+    expect(language.y + language.height).toBeLessThanOrEqual(map.y); // above the map; the emblem reaches over it
+    expect(emblem.y + emblem.height).toBeGreaterThan(map.y);
     await expect(page.locator("#t9a-emblem-link")).toHaveAttribute("href", "https://www.the-ninth-age.com/");
   });
 
-  test('☰ sits at the right end of the news bar, right above the two buttons; the zoom buttons at the map\'s right, above its painted "AI gen" tag', async ({ page, world }) => {
+  test('☰ sits at the right end of the news bar, right above the two buttons; the zoom buttons in the map\'s bottom right corner', async ({ page, world }) => {
     await world.goto();
     const menu = (await page.locator("#menu-button").boundingBox())!;
     const news = (await page.locator("#news-bar").boundingBox())!;
@@ -87,8 +94,10 @@ test.describe("Phone layout", () => {
     const zoom = (await page.locator("#map-zoom").boundingBox())!;
     const map = (await world.map.boundingBox())!;
     expect(zoom.x + zoom.width).toBeGreaterThan(map.x + map.width - 24); // the map's right side
-    expect(zoom.y).toBeGreaterThan(map.y + map.height / 2); // its lower half…
-    expect(zoom.y + zoom.height).toBeLessThan(map.y + map.height * 0.92); // …above the painted "AI gen" tag
+    expect(zoom.y + zoom.height).toBeGreaterThan(map.y + map.height - 24); // at its bottom
+    expect(zoom.y + zoom.height).toBeLessThanOrEqual(map.y + map.height);
+    expect(zoom.width).toBeGreaterThanOrEqual(40); // big enough for the thumb
+    expect(zoom.width).toBeLessThan(44); // narrow enough for the "AI gen" tag painted beside it
   });
 
   test("the menu: Filter on the map, the major events, Learn more about Ninth Age, Who makes this map and Privacy side by side, then Report a bug, all as wide as each other (the filters under it smaller)", async ({ page, world }) => {

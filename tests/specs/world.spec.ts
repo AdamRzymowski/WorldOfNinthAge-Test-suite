@@ -7,6 +7,35 @@ const OPTIONS = '#join-country-list > [id^="join-country-"]:not(#join-country-no
 type Box = { x: number; y: number; width: number; height: number };
 
 test.describe("World map", () => {
+  test("a loading screen with The Ninth Age's emblem covers the page until the map is ready, then goes (CR-37)", async ({ page }) => {
+    let arrive = () => {};
+    const held = new Promise<void>((done) => (arrive = done));
+    await page.route("**/data/countries-50m.json", async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.goto("/");
+    const loading = page.locator("#loading");
+    await expect(loading).toBeVisible();
+    await expect(page.locator("#loading-text")).toHaveText("Loading");
+    await expect(page.locator("#loading-emblem")).toBeVisible();
+    // Over everything: a click in the middle of the screen can't reach the page.
+    const top = await page.evaluate(() => document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest("#loading")?.id);
+    expect(top).toBe("loading");
+    arrive();
+    await expect(loading).toHaveCount(0);
+    await expect(page.locator("#select-button")).toBeVisible();
+  });
+
+  test("the loading screen goes by itself after 12 seconds when the map never arrives", async ({ page }) => {
+    await page.route("**/data/countries-50m.json", () => {}); // never answered
+    await page.goto("/", { waitUntil: "commit" });
+    const loading = page.locator("#loading");
+    await expect(loading).toBeVisible();
+    await expect(loading).toBeHidden({ timeout: 16_000 });
+    await expect(page.locator("#select-button")).toBeInViewport();
+  });
+
   test("draws the world's countries", async ({ world }) => {
     await world.goto();
     await expect(world.page).toHaveTitle("The World of Ninth Age Communities");
