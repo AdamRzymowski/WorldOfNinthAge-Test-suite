@@ -3,7 +3,7 @@ import { test, expect } from "../support/test";
 import { itemId, items } from "../support/ids";
 
 /** Every item the phone menu can show, in order: its buttons, the two filters under "Filter on the map", and the two links side by side. */
-const MENU_ITEMS = ["menu-on-map", "menu-events-filter", "menu-stores-filter", "menu-major", "menu-learn", "menu-who", "menu-privacy", "menu-bug"];
+const MENU_ITEMS = ["menu-on-map", "menu-events-filter", "menu-stores-filter", "menu-major", "menu-learn", "menu-artists", "menu-who", "menu-privacy", "menu-bug"];
 
 /** The menu items showing now, by ID, in order. */
 async function shownMenuItems(page: Page) {
@@ -111,16 +111,16 @@ test.describe("Phone layout", () => {
     await expect(menu).toBeHidden();
     await world.openMenu();
     await expect(page.locator("#menu-button")).toHaveAttribute("aria-expanded", "true");
-    expect(await shownMenuItems(page)).toEqual(["menu-on-map", "menu-major", "menu-learn", "menu-who", "menu-privacy", "menu-bug"]);
+    expect(await shownMenuItems(page)).toEqual(["menu-on-map", "menu-major", "menu-learn", "menu-artists", "menu-who", "menu-privacy", "menu-bug"]);
     await page.locator("#menu-on-map").click();
     expect(await shownMenuItems(page)).toEqual(MENU_ITEMS);
     for (const [id, text] of [
       ["menu-on-map", "Filter on the map"], ["menu-events-filter", "Show only events"], ["menu-stores-filter", "Show only stores"],
-      ["menu-major", "Major global community events"], ["menu-learn", "Learn more about Ninth Age"], ["menu-who", "Who makes this map"],
+      ["menu-major", "Major global community events"], ["menu-learn", "Learn more about Ninth Age"], ["menu-artists", "Call for artists and AI policy"], ["menu-who", "Who makes this map"],
       ["menu-privacy", "Privacy"], ["menu-bug", "Report a bug"],
     ]) await expect(page.locator(`#${id}`)).toHaveText(text);
     // The menu's own buttons (not the two links side by side, nor the filters under "Filter on the map"), all the same width.
-    const widths = await Promise.all(["#menu-on-map", "#menu-major", "#menu-learn", "#menu-bug"].map(async (id) => Math.round((await page.locator(id).boundingBox())!.width)));
+    const widths = await Promise.all(["#menu-on-map", "#menu-major", "#menu-learn", "#menu-artists", "#menu-bug"].map(async (id) => Math.round((await page.locator(id).boundingBox())!.width)));
     expect(new Set(widths).size).toBe(1);
     await expect(page.locator("#menu-learn")).toHaveAttribute("href", "https://www.the-ninth-age.com/");
   });

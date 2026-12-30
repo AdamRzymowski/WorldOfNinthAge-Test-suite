@@ -407,7 +407,7 @@ test.describe("World map", () => {
       await route.fulfill({ json: { ...fixture, majorEvents } });
     });
     await world.goto();
-    const [zoom, emblem, stores, foot] = ["#map-zoom", "#t9a-emblem", "#world-stores-toggle", "#map-foot"].map((id) => page.locator(id));
+    const [zoom, emblem, stores, foot, artists] = ["#map-zoom", "#t9a-emblem", "#world-stores-toggle", "#map-foot", "#artists-button"].map((id) => page.locator(id));
     const shown = page.locator(items("major-preview", "major-preview")).filter({ visible: true });
     const overlap = (a: Box, b: Box) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
@@ -423,14 +423,50 @@ test.describe("World map", () => {
         expect(overlap(box, z), `an event over the zoom buttons at ${width}`).toBe(false);
         expect(box.y + box.height).toBeLessThanOrEqual(map.y + map.height);
       }
+      const a = (await artists.boundingBox())!; // CR-39
+      for (const other of [zoom, stores, foot]) expect(overlap(a, (await other.boundingBox())!), `the call for artists over something at ${width}`).toBe(false);
       expect(overlap(z, (await stores.boundingBox())!), `zoom over "Show only stores" at ${width}`).toBe(false);
       if (width >= 1024) {
         const e = (await emblem.boundingBox())!;
-        for (const other of [zoom, stores, foot]) expect(overlap(e, (await other.boundingBox())!), `the emblem over something at ${width}`).toBe(false);
+        for (const other of [zoom, stores, foot, artists]) expect(overlap(e, (await other.boundingBox())!), `the emblem over something at ${width}`).toBe(false);
       } else await expect(emblem).toBeHidden(); // no room
     }
     await page.locator("#major-button-text").click();
     await expect(page.locator(items("major-list", "major-event"))).toHaveCount(3);
+  });
+
+  test("\"Call for artists and AI policy\" is left of the zoom buttons (on a phone, in the menu), clear of the rest, and opens its window (CR-39)", async ({ page, world }) => {
+    await world.goto();
+    const button = page.locator("#artists-button");
+    if (await world.isPhone()) {
+      await expect(button).toBeHidden();
+      await world.openMenu();
+      await page.locator("#menu-artists").click();
+      await expect(page.locator("#phone-menu")).toBeHidden();
+    } else {
+      await page.setViewportSize({ width: 1900, height: 950 });
+      await expect(page.locator("#map-zoom")).not.toHaveClass(/on-left/);
+      await expect(page.locator("#artists-label")).toHaveText("Call for artists and AI policy");
+      const box = (await button.boundingBox())!;
+      const zoom = (await page.locator("#map-zoom").boundingBox())!;
+      expect(box.x + box.width).toBeLessThanOrEqual(zoom.x);
+      expect(Math.abs(box.y - zoom.y)).toBeLessThanOrEqual(2); // their tops level
+      await button.click();
+    }
+    const dialog = page.locator("#artists-window");
+    await expect(dialog).toBeVisible();
+    await expect(page.locator("#artists-title")).toHaveText("Call for artists and AI policy");
+    await expect(page.locator("#artists-email")).toHaveAttribute("href", "mailto:team@the-ninth-age.com");
+    await expect(page.locator("#artists-position-link")).toHaveAttribute("href", /^https:\/\/community\.the-ninth-age\.com\/news\//);
+    await page.locator("#artists-close").click();
+    await expect(dialog).toBeHidden();
+  });
+
+  test("the call for artists speaks the site's language", async ({ page, world }) => {
+    await page.addInitScript(() => localStorage.setItem("lang", "pl"));
+    await world.goto();
+    await expect(page.locator("#artists-title")).toHaveText("Apel do artystów i zasady dotyczące AI");
+    await expect(page.locator("#menu-artists")).toHaveText("Apel do artystów i zasady dotyczące AI");
   });
 
   test("the next major events show under their button, each opening the full list", async ({ page, world }) => {
