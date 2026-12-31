@@ -38,7 +38,7 @@ test.describe("World map", () => {
 
   test("draws the world's countries", async ({ world }) => {
     await world.goto();
-    await expect(world.page).toHaveTitle("The World of Ninth Age Communities");
+    await expect(world.page).toHaveTitle("The Ninth Age (T9A) clubs, stores and tournaments | World map");
     expect(await world.countries.count()).toBeGreaterThan(100);
   });
 
